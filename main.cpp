@@ -1,60 +1,92 @@
 #include <iostream>
 #include <Windows.h>
-#include <list>
+#include <fstream>
+#include <vector>
+#include <string>
+#include <algorithm>
+#include <cctype>
+
 using namespace std;
 
-// 駅名リストを表示する関数
-void PrintStations(const list<const char*>& stations, int year) {
-    cout << "=== Yamanote Line " << year << " ===" << endl;
-    for (auto itr = stations.begin(); itr != stations.end(); ++itr) {
-        cout << *itr << " -> ";
+// 前後の空白・改行・CR(\r)を削る
+string trim(const string& s) {
+    size_t l = 0;
+    while (l < s.size() && isspace((unsigned char)s[l])) ++l;
+    if (l == s.size()) return "";
+    size_t r = s.size() - 1;
+    while (r > l && isspace((unsigned char)s[r])) --r;
+    return s.substr(l, r - l + 1);
+}
+
+// "k024g1017@..." のようなIDから
+// group=024 -> 24 (整数), num=1017 -> 1017 を取り出す
+bool parseID(const string& s, int& group, int& num) {
+    group = -1; num = -1;
+    size_t kp = s.find('k');
+    if (kp == string::npos) kp = s.find('K');
+    if (kp == string::npos) return false;
+    size_t gp = s.find('g', kp);
+    if (gp == string::npos) return false;
+
+    string gpart;
+    for (size_t i = kp + 1; i < gp && i < s.size(); ++i) {
+        if (isdigit((unsigned char)s[i])) gpart.push_back(s[i]);
     }
-    cout << "(Loop)" << endl << endl;
+    if (!gpart.empty()) group = stoi(gpart);
+
+    string npart;
+    for (size_t i = gp + 1; i < s.size(); ++i) {
+        if (isdigit((unsigned char)s[i])) npart.push_back(s[i]);
+        else break;
+    }
+    if (!npart.empty()) num = stoi(npart);
+
+    return true;
 }
 
 int main() {
-    // SetConsoleOutputCP(65001);
-    char str[] = "こんにちは-";
-    printf("%s\n\n", str);
-
-    // 1970年版 山手線
-    const char* y1970_stations[] = {
-        "Tokyo", "Kanda", "Akihabara", "Okachimachi", "Ueno", "Uguisudani", "Nippori",
-        "Tabata", "Komagome", "Sugamo", "Otsuka", "Ikebukuro", "Mejiro", "Takadanobaba",
-        "Shin-Okubo", "Shinjuku", "Yoyogi", "Harajuku", "Shibuya", "Ebisu",
-        "Meguro", "Gotanda", "Osaki", "Shinagawa", "Tamachi", "Hamamatsucho", "Shimbashi",
-        "Yurakucho"
-    };
-    list<const char*> y1970(y1970_stations, y1970_stations + sizeof(y1970_stations) / sizeof(y1970_stations[0]));
-
-    // 1970年をもとに2019年版を作成
-    list<const char*> y2019 = y1970;
-
-    // 「Nippori」の次に「Nishi-Nippori」を挿入
-    for (auto itr = y2019.begin(); itr != y2019.end(); ++itr) {
-        if (strcmp(*itr, "Nippori") == 0) {
-            ++itr; // Tabataの手前に移動
-            y2019.insert(itr, "Nishi-Nippori");
-            break;
-        }
+    ifstream file("PG3_2025_01_02.txt");
+    if (!file.is_open()) {
+        cerr << "ファイルを開けませんでした" << endl;
+        return 1;
     }
 
-    // 2019年をもとに2022年版を作成
-    list<const char*> y2022 = y2019;
-
-    // 「Shinagawa」の次に「Takanawa Gateway」を挿入
-    for (auto itr = y2022.begin(); itr != y2022.end(); ++itr) {
-        if (strcmp(*itr, "Shinagawa") == 0) {
-            ++itr; // Tamachiの手前
-            y2022.insert(itr, "Takanawa Gateway");
-            break;
+    vector<string> ids;
+    string line;
+    // 複数行に対応するために while(getline) にしている（1行でも動作します）
+    while (getline(file, line)) {
+        size_t start = 0;
+        size_t pos;
+        while ((pos = line.find(',', start)) != string::npos) {
+            string token = trim(line.substr(start, pos - start));
+            if (!token.empty()) ids.push_back(token);
+            start = pos + 1;
         }
+        // 行末の最後のトークン
+        string last = trim(line.substr(start));
+        if (!last.empty()) ids.push_back(last);
     }
+    file.close();
 
-    // 表示
-    PrintStations(y1970, 1970);
-    PrintStations(y2019, 2019);
-    PrintStations(y2022, 2022);
+    // 数値ベースの比較関数
+    sort(ids.begin(), ids.end(), [](const string& a, const string& b) {
+        int ga, na, gb, nb;
+        bool pa = parseID(a, ga, na);
+        bool pb = parseID(b, gb, nb);
+
+        if (pa && pb) {
+            if (ga != gb) return ga < gb;
+            if (na != nb) return na < nb;
+            return a < b; // 完全一致しない場合の保険
+        }
+        // 片方だけ解析できたら解析できる方を前に（任意）
+        if (pa) return true;
+        if (pb) return false;
+        return a < b;
+        });
+
+    cout << "=== Sorted IDs ===" << endl;
+    for (const auto& id : ids) cout << id << endl;
 
     return 0;
 }
