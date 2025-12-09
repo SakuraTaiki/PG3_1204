@@ -1,46 +1,56 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <time.h>
-#include <windows.h> // Sleep関数用
+#include <iostream>
+#include <Windows.h>
 
-// --- 判定関数 ---
-void ShowResult(int roll, int userGuess) {
-    printf("出目は %d でした。\n", roll);
-
-    // 奇数 → roll % 2 == 1
-    int isOdd = roll % 2;
-
-    if (isOdd == userGuess) {
-        printf("正解です！\n");
-    } else {
-        printf("不正解です。\n");
+// クラステンプレート
+template <typename T1, typename T2>
+class TemplateClass {
+public:
+    // コンストラクタ（引数number1とnumber2の値をメンバ変数に退避）
+    TemplateClass(T1 number1, T2 number2) :
+        Number1(number1), Number2(number2) {
     }
-}
 
-// --- 遅延実行関数 ---
-void DelayReveal(void (*fn)(int, int), unsigned int delayMs, int roll, int userGuess) {
-    printf("結果を判定中...\n");
-    Sleep(delayMs); // 指定ミリ秒待つ
-    fn(roll, userGuess); // 指定関数を呼び出す
-}
+    // 小さい方の値を返すメンバ関数
+    T1 Min() {
+        if (Number1 < Number2)
+            return static_cast<T1>(Number1);
+        else
+            return static_cast<T1>(Number2);
+    }
 
-// --- メイン関数 ---
-int main(void) {
-    int userGuess; // ユーザー入力（1=奇数、0=偶数）
-    int roll;      // サイコロの出目
+private:
+    T1 Number1; // number1の値を格納する変数1
+    T2 Number2; // number2の値を格納する変数2
+};
 
-    // 乱数の初期化
-    srand((unsigned)time(NULL));
+int main() {
 
-    // ユーザー入力受付
-    printf("サイコロの出目は奇数(1)か偶数(0)か？: ");
-    scanf_s("%d", &userGuess);
+    // テンプレートから6種類のクラスを定義
+    TemplateClass<int, float> intFloatTemplate(100, 50.0f);         // ①
+    TemplateClass<int, double> intDoubleTemplate(80, 20.0);         // ②
+    TemplateClass<float, int> floatIntTemplate(2.0f, 18);           // ③
+    TemplateClass<float, double> floatDoubleTemplate(11.0f, 3.5);   // ④
+    TemplateClass<double, int> doubleIntTemplate(234.0, 123);       // ⑤
+    TemplateClass<double, float> doubleFloatTemplate(400.1, 500.2f);// ⑥
 
-    // サイコロを振る（1～6の乱数）
-    roll = rand() % 6 + 1;
+    // Min関数を実行して結果を表示
+    std::cout << "int(100)とfloat(50.0f)を比べて小さい数字を返す："
+        << intFloatTemplate.Min() << std::endl;
 
-    // 3秒待って結果を表示
-    DelayReveal(ShowResult, 3000, roll, userGuess);
+    std::cout << "int(80)とdouble(20.0)を比べて小さい数字を返す："
+        << intDoubleTemplate.Min() << std::endl;
+
+    std::cout << "float(2.0f)とint(18)を比べて小さい数字を返す："
+        << floatIntTemplate.Min() << std::endl;
+
+    std::cout << "float(11.0f)とdouble(3.5)を比べて小さい数字を返す："
+        << floatDoubleTemplate.Min() << std::endl;
+
+    std::cout << "double(234.0)とint(123)を比べて小さい数字を返す："
+        << doubleIntTemplate.Min() << std::endl;
+
+    std::cout << "double(400.1)とfloat(500.2f)を比べて小さい数字を返す："
+        << doubleFloatTemplate.Min() << std::endl;
 
     return 0;
 }
