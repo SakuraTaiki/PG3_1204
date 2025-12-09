@@ -1,68 +1,46 @@
-#include <iostream>
-#include <Windows.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <time.h>
+#include <windows.h> // Sleep関数用
 
-// 再帰関数：n時間目の時給を計算
-int RecursiveWage(int hour) {
-    if (hour == 1) {
-        return 100; // 最初の1時間は100円
+// --- 判定関数 ---
+void ShowResult(int roll, int userGuess) {
+    printf("出目は %d でした。\n", roll);
+
+    // 奇数 → roll % 2 == 1
+    int isOdd = roll % 2;
+
+    if (isOdd == userGuess) {
+        printf("正解です！\n");
+    } else {
+        printf("不正解です。\n");
     }
-    // 前の時間の時給 * 2 - 50円
-    return RecursiveWage(hour - 1) * 2 - 50;
 }
 
-// 再帰的な資金体系での合計給与を求める再帰関数
-int TotalRecursiveSalary(int hour) {
-    if (hour == 1) {
-        return 100;
-    }
-    return TotalRecursiveSalary(hour - 1) + RecursiveWage(hour);
+// --- 遅延実行関数 ---
+void DelayReveal(void (*fn)(int, int), unsigned int delayMs, int roll, int userGuess) {
+    printf("結果を判定中...\n");
+    Sleep(delayMs); // 指定ミリ秒待つ
+    fn(roll, userGuess); // 指定関数を呼び出す
 }
 
-int main() {
+// --- メイン関数 ---
+int main(void) {
+    int userGuess; // ユーザー入力（1=奇数、0=偶数）
+    int roll;      // サイコロの出目
 
+    // 乱数の初期化
+    srand((unsigned)time(NULL));
 
-    char str[] = "あたまいたい";
-    printf("%s\n\n", str);
+    // ユーザー入力受付
+    printf("サイコロの出目は奇数(1)か偶数(0)か？: ");
+    scanf_s("%d", &userGuess);
 
-    int choice = 0;
-    int hours = 0;
+    // サイコロを振る（1～6の乱数）
+    roll = rand() % 6 + 1;
 
-    printf("働く時間を入力してください（例：8）: ");
-    std::cin >> hours;
-
-    printf("\n資金体系を選んでください：\n");
-    printf("1. 一般的な資金体系（時給1226円）\n");
-    printf("2. 再帰的な資金体系\n");
-    printf("選択（1 または 2）: ");
-    std::cin >> choice;
-
-    if (choice == 1) {
-        int total = 1226 * hours;
-        printf("\n--- 結果 ---\n");
-        printf("一般的な資金体系での合計給与: %d 円\n", total);
-    } else if (choice == 2) {
-        int total = TotalRecursiveSalary(hours);
-        printf("\n--- 結果 ---\n");
-        printf("再帰的な資金体系での合計給与: %d 円\n", total);
-    } else {
-        printf("無効な選択です。\n");
-    }
-
-    // 両方を比較表示（確認用）
-    int normalTotal = 1226 * hours;
-    int recursiveTotal = TotalRecursiveSalary(hours);
-
-    printf("\n【比較】\n");
-    printf("一般的な資金体系: %d 円\n", normalTotal);
-    printf("再帰的な資金体系: %d 円\n", recursiveTotal);
-
-    if (recursiveTotal > normalTotal) {
-        printf("→ 再帰的な資金体系のほうが得です！\n");
-    } else if (recursiveTotal < normalTotal) {
-        printf("→ 一般的な資金体系のほうが得です！\n");
-    } else {
-        printf("→ どちらも同じです！\n");
-    }
+    // 3秒待って結果を表示
+    DelayReveal(ShowResult, 3000, roll, userGuess);
 
     return 0;
 }
