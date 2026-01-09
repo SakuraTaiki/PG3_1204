@@ -1,27 +1,48 @@
-#include <stdio.h>
-#include "IShape.h"
-#include "Circle.h"
-#include "Rectangle.h"
+#include"Adapter/Novice.h"
+#include "Scene.h"
 
-int main(void) {
+const char kWindowTitle[] = "LE2C_15_サクラ_タイキ";
 
-	IShape *shape[2];
+// Windowsアプリでのエントリーポイント(main関数)
+int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 
-	shape[0] = new Circle;
-	shape[1] = new Rectangle;
+	// ライブラリの初期化
+	Novice::Initialize(kWindowTitle, 1280, 720);
 
-	printf("円の半径:4\n短形の底辺:2\n短形の高さ:3\n");
+	Scene* scene = new Scene();
+	scene->Initialize();
 
-	//面積を計算
-	for (int i = 0; i < 2; i++)
-		shape[i]->Size();
+		// キー入力結果を受け取る箱
+	char keys[256] = { 0 };
+	char preKeys[256] = { 0 };
 
-	printf("\n");
+	// ウィンドウの×ボタンが押されるまでループ
+	while (Novice::ProcessMessage() == 0) {
+		// フレームの開始
+		Novice::BeginFrame();
 
-	//面積を画面に表示
-	for (int i = 0; i < 2; i++)
-		shape[i]->Draw();
+		// キー入力を受け取る
+		memcpy(preKeys, keys, 256);
+		Novice::GetHitKeyStateAll(keys);
 
+		/// 更新処理ここから
+	scene->Update();
+		// 更新処理ここまで
+
+		// 描画処理ここから
+	scene->Draw();
+		// 描画処理ここまで
+
+		// フレームの終了
+		Novice::EndFrame();
+
+		// ESCキーが押されたらループを抜ける
+		if (preKeys[DIK_ESCAPE] == 0 && keys[DIK_ESCAPE] != 0) {
+			break;
+		}
+	}
+
+	// ライブラリの終了
+	Novice::Finalize();
 	return 0;
 }
-
