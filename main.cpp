@@ -1,24 +1,52 @@
 #include <iostream>
 #include <thread>
+#include <vector>
+#include <fstream>
+#include <string>
+#include <memory>
+
+#include "Rectangle.h"
+#include "Circle.h"
 
 using namespace std;
 
-void PrintThread(uint32_t num) {
-	cout << "thread" << num << endl;
+// 共有データ
+vector<unique_ptr<IShape>> shapes;
+
+// CSVをバックグラウンドで読み込む関数
+void LoadCSV()
+{
+    ifstream file("shapes.csv");
+    string line;
+
+    while (getline(file, line))
+    {
+        if (line == "Rectangle")
+        {
+            shapes.push_back(make_unique<Rectangle>());
+        } else if (line == "Circle")
+        {
+            shapes.push_back(make_unique<Circle>());
+        }
+    }
+
+    cout << "CSV読み込み完了\n";
 }
 
-int main() {
+int main()
+{
+    // 🔷 別スレッドでCSV読み込み
+    thread loadThread(LoadCSV);
 
-	// マルチスレッドではある
-	thread t1(PrintThread, 1);
-	t1.join();
+    // スレッド終了待ち
+    loadThread.join();
 
-	thread t2(PrintThread, 2);
-	t2.join();
+    // 🔷 読み込んだ図形を処理
+    for (auto& shape : shapes)
+    {
+        shape->Size();
+        shape->Draw();
+    }
 
-	thread t3(PrintThread, 3);
-	t3.join();
-
-	return 0;
+    return 0;
 }
-
